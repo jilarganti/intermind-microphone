@@ -35,12 +35,29 @@ bootBefore=$(sysctl -n kern.boottime)
 defaultsBefore=$("$tool" defaults)
 echo "default devices: $defaultsBefore"
 
+# What the system must keep: each role that had a device of its own. A Mac with no sound
+# hardware at all (some CI machines) reports the placeholder "Null Audio Device"; macOS
+# leaves it for any device that appears, and there is nothing to keep in that role.
+keptBefore=$(printf '%s\n' "$defaultsBefore" | sed 's/ | /\
+/g' | grep -v -e '=none$' -e '=NullAudioDevice_UID$' || true)
+if [ -z "$keptBefore" ]; then
+    echo "this machine has no sound device of its own: the default-device check has nothing to compare"
+fi
+
 # The audio service restarts during an install, so the answer is read for up to 15 s.
 sameDefaults() {
-    local now="" i
+    [ -n "$keptBefore" ] || return 0
+    local now="" role same i
     for i in $(seq 1 50); do
         now=$("$tool" defaults)
-        if [ "$now" = "$defaultsBefore" ]; then
+        same=1
+        while IFS= read -r role; do
+            case " | $now | " in
+                *" | $role | "*) ;;
+                *) same=0 ;;
+            esac
+        done <<< "$keptBefore"
+        if [ "$same" = 1 ]; then
             echo "default devices $1: unchanged"
             return 0
         fi
