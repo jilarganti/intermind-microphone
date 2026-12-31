@@ -26,17 +26,23 @@ Everything we added is in [InterMIND/](InterMIND/), plus this README, `.gitignor
 
 ## Install
 
-Download `InterMIND-Microphone-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases) and open it. The installer asks for an administrator password. No restart is needed; sound in running apps may drop for a second or two while macOS loads the driver.
+Download `InterMIND-Microphone-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases) and install it from Terminal:
+
+```sh
+sudo installer -pkg InterMIND-Microphone-<version>.pkg -target /
+```
+
+It asks for an administrator password. No restart is needed; sound in running apps may drop for a second or two while macOS loads the driver. The same command installs it silently on a managed fleet.
+
+The driver in a release is signed with our Developer ID and notarized by Apple. The package around it is not signed yet, so macOS stops a double click on it; the command above installs it as is.
 
 Then choose **InterMIND** as the microphone in your call app. Requires macOS 12 or later, Apple silicon or Intel.
 
 The microphone and speakers macOS uses by default stay as they were. The one exception is a Mac that has no microphone at all: macOS then lists InterMIND as its input, as it would with any only device.
 
-For a managed fleet, the same package installs silently: `sudo installer -pkg InterMIND-Microphone-<version>.pkg -target /`.
-
 ## Remove
 
-Run `InterMIND-Microphone-Uninstaller-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases), or by hand:
+`sudo installer -pkg InterMIND-Microphone-Uninstaller-<version>.pkg -target /` with the uninstaller from [Releases](https://github.com/jilarganti/intermind-microphone/releases), or by hand:
 
 ```sh
 sudo rm -rf /Library/Audio/Plug-Ins/HAL/InterMIND.driver
@@ -56,7 +62,7 @@ cd intermind-microphone
 
 The result is in `dist/`: the installer, the uninstaller and their SHA-256 sums. Without signing identities the driver gets an ad-hoc signature and the packages are unsigned, which is enough to install them on your own Mac from the command line. The script's header lists the environment variables for a Developer ID signature and notarization.
 
-To check a build on a clean Mac, run `./InterMIND/test/install-test.sh`. It installs the driver, checks that the microphone appears without a restart under the right names, that audio passes through at unity gain with the slider at 60%, that the system's default microphone and speakers stay the same, and that the uninstaller removes it. CI runs the same on macOS 15 and 26, Apple silicon and Intel, and once more next to stock BlackHole.
+To check a build on a clean Mac, run `./InterMIND/test/install-test.sh`. It installs the driver from a package marked as downloaded from the internet, checks that the microphone appears without a restart under the right names, that audio passes through at unity gain with the slider at 60%, that the system's default microphone and speakers stay the same, and that the uninstaller removes it. CI runs the same on macOS 15 and 26, Apple silicon and Intel, and once more next to stock BlackHole.
 
 ## Versions
 

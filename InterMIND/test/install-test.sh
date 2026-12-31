@@ -67,6 +67,14 @@ sameDefaults() {
     exit 1
 }
 
+# A package a person downloads carries the quarantine mark; one built here does not.
+# The test installs the files as a browser would have left them.
+stamp=$(printf '%x' "$(date +%s)")
+for file in "$installer" "$uninstaller"; do
+    xattr -w com.apple.quarantine "0083;$stamp;Chrome;" "$file"
+done
+echo "quarantine mark on the installer: $(xattr -p com.apple.quarantine "$installer")"
+
 echo "==> Install"
 sudo installer -pkg "$installer" -target /
 test -d "$driver"
@@ -82,6 +90,10 @@ fi
 sameDefaults "after the install"
 
 echo "==> Installed bundle"
+if xattr -p com.apple.quarantine "$driver" > /dev/null 2>&1; then
+    echo "The installed driver carries the quarantine mark of its package" >&2
+    exit 1
+fi
 codesign --verify --strict "$driver"
 plutil -extract CFBundleIdentifier raw "$driver/Contents/Info.plist"
 ls "$driver/Contents/Resources"
