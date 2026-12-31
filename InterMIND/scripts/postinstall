@@ -1,0 +1,18 @@
+#!/bin/sh
+# Ours. Upstream's scripts stay untouched in Installer/scripts so merges never conflict;
+# after each upstream merge, compare with them and carry over what matters.
+
+driver="/Library/Audio/Plug-Ins/HAL/InterMIND.driver"
+
+chown -R root:wheel "$driver"
+find "$driver" -type d -exec chmod 755 {} \;
+find "$driver" -type f -exec chmod 644 {} \;
+find "$driver/Contents/MacOS" -type f -exec chmod 755 {} \;
+
+# macOS loads audio drivers when its audio service starts. Restarting the service makes
+# the microphone appear at once, so the computer does not have to be restarted. Sound in
+# running apps drops for a second or two. launchd starts the service again by itself.
+sleep 0.1
+/usr/bin/killall -9 coreaudiod || true
+
+exit 0

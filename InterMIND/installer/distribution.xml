@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>InterMIND Microphone</title>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <license file="LICENSE"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <options customize="never" require-scripts="false" rootVolumeOnly="true" hostArchitectures="x86_64,arm64"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="12.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="com.intermind.microphone"/>
+    </choices-outline>
+    <choice id="com.intermind.microphone" title="InterMIND Microphone" visible="false">
+        <pkg-ref id="com.intermind.microphone"/>
+    </choice>
+    <!-- onConclusion="none": no restart. The postinstall script restarts the audio service instead. -->
+    <pkg-ref id="com.intermind.microphone" version="__VERSION__" onConclusion="none">driver.pkg</pkg-ref>
+</installer-gui-script>

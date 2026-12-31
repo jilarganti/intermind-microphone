@@ -1,0 +1,19 @@
+#!/bin/sh
+# Removes the InterMIND Microphone driver. This package carries no files, only this script.
+
+driver="/Library/Audio/Plug-Ins/HAL/InterMIND.driver"
+
+if [ -d "$driver" ]; then
+    rm -rf "$driver"
+fi
+
+# Forget both receipts, so a later install is a clean install and this uninstaller can
+# be run again.
+/usr/sbin/pkgutil --forget com.intermind.microphone > /dev/null 2>&1 || true
+/usr/sbin/pkgutil --forget com.intermind.microphone.uninstaller > /dev/null 2>&1 || true
+
+# The audio service drops the device when it restarts; launchd starts it again by itself.
+sleep 0.1
+/usr/bin/killall -9 coreaudiod || true
+
+exit 0

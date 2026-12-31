@@ -1,321 +1,69 @@
-![BlackHole: Audio Loopback Driver](Images/blackhole-banner-830px.png)
+# InterMIND Microphone
 
-# BlackHole: Audio Loopback Driver
+A virtual microphone for macOS. The [InterMIND](https://intermind.com) app plays your translated voice into it, and Zoom, Microsoft Teams, Google Meet or any other call app records from it as from an ordinary microphone named **InterMIND**.
 
-![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey)
-[![Release](https://img.shields.io/github/v/release/ExistentialAudio/BlackHole)](https://github.com/ExistentialAudio/BlackHole/releases)
-[![License](https://img.shields.io/github/license/ExistentialAudio/BlackHole)](LICENSE)
-[![Twitter](https://img.shields.io/badge/Follow%20on%20Twitter-1da1f2)](https://twitter.com/ExistentialAI)
-[![Facebook](https://img.shields.io/badge/Like%20on%20Facebook-4267B2)](https://www.facebook.com/Existential-Audio-103423234434751)
+**This is a modified version of [BlackHole](https://github.com/ExistentialAudio/BlackHole)**, © 2019 Existential Audio Inc., used and distributed under the [GNU General Public License v3.0](LICENSE). Modified by MindMeeting OÜ, first on 31 December 2026. It is not an official BlackHole build and it is not supported by Existential Audio. If you need a general-purpose loopback driver, use BlackHole itself.
 
-BlackHole is a modern macOS virtual audio loopback driver that allows applications to pass audio to other applications with zero additional latency.
+## What is changed
 
-### [Download Installer](https://existential.audio/blackhole) 
+BlackHole's source files are not edited. `git diff v0.7.3 -- BlackHole BlackHole.xcodeproj` is empty, and CI checks that on every push. Everything that differs is set at build time by [InterMIND/build.sh](InterMIND/build.sh), through the build options BlackHole provides for this:
 
-### [Join the Discord Server](https://discord.gg/y8BWfnWRnn)
+| | BlackHole 2ch | This build |
+|---|---|---|
+| Device name | BlackHole 2ch | InterMIND |
+| Manufacturer | Existential Audio Inc. | InterMIND |
+| Device UID | `BlackHole2ch_UID` | `InterMIND_UID` |
+| Driver bundle | `BlackHole2ch.driver` | `InterMIND.driver` |
+| Bundle identifier | `audio.existential.BlackHole2ch` | `com.intermind.microphone` |
+| Plug-in factory UUID | `e395c745-4eea-4d94-bb92-46224221047c` | `f1458749-4788-4903-a252-4bcca7f350b2` |
+| Icon | BlackHole | InterMIND |
+| Volume slider | changes the level | has no effect: audio always passes at unity gain (`kEnableVolumeControl=false`) |
+| After install | the installer asks to restart the Mac | no restart: the installer restarts the audio service |
 
-## Sponsors
+The different identifiers let this driver be installed next to BlackHole without either touching the other. The fixed gain is there because a virtual microphone left at 60% makes a voice 26 dB quieter, and nobody thinks to look at that slider.
 
-### Recall.ai - API for desktop recording
+Everything we added is in [InterMIND/](InterMIND/), plus this README, `.gitignore` and the CI workflow.
 
-If you’re looking for a desktop recording API, consider checking out [Recall.ai](https://www.recall.ai/product/desktop-recording-sdk?utm_source=github&utm_medium=sponsorship&utm_campaign=existentialaudio-blackhole), an API that records video, audio, and transcripts from Zoom, Google Meet, Microsoft Teams, in-person meetings, and more.
+## Install
 
-To sponsor this project visit https://github.com/sponsors/ExistentialAudio
+Download `InterMIND-Microphone-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases) and open it. The installer asks for an administrator password. No restart is needed; sound in running apps may drop for a second or two while macOS loads the driver.
 
-## Table of Contents
+Then choose **InterMIND** as the microphone in your call app. Requires macOS 12 or later, Apple silicon or Intel.
 
-- [Features](#features)
-- [Installation Instructions](#installation-instructions)
-- [Uninstallation Instructions](#uninstallation-instructions)
-- [User Guides](#user-guides)
-- [Developer Guides](#developer-guides)
-- [Feature Requests](#feature-requests)
-- [FAQ](#faq)
-- [Wiki](https://github.com/ExistentialAudio/BlackHole/wiki)
+For a managed fleet, the same package installs silently: `sudo installer -pkg InterMIND-Microphone-<version>.pkg -target /`.
 
-## Features
+## Remove
 
-- Builds 2, 16, 64, 128, and 256 audio channels versions
-- Customizable channel count, latency, hidden devices
-- Customizable mirror device to allow for a hidden input or output
-- Supports 8kHz, 16kHz, 44.1kHz, 48kHz, 88.2kHz, 96kHz, 176.4kHz, 192kHz, 352.8kHz, 384kHz, 705.6kHz and 768kHz sample rates
-- Zero additional driver latency
-- Compatible with macOS 10.10 Yosemite and newer
-- Builds for Intel and Apple Silicon
-- No kernel extensions or modifications to system security necessary
+Run `InterMIND-Microphone-Uninstaller-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases), or by hand:
 
-![Audio MIDI Setup](Images/audio-midi-setup.png)
-
-## Installation Instructions
-
-### Option 1: Download Installer
-
-1. [Download the latest installer](https://existential.audio/blackhole)
-2. Close all running audio applications
-3. Open and install package
-4. Restart your system when prompted
-
-### Option 2: Install via Homebrew
-
-- 2ch: `brew install blackhole-2ch`
-- 16ch: `brew install blackhole-16ch`
-- 64ch: `brew install blackhole-64ch`
-
-## Uninstallation Instructions
-
-### Option 1: Use Uninstaller
-
-- [Download BlackHole 2ch Uninstaller](https://existential.audio/downloads/BlackHole2chUninstaller.pkg)
-- [Download BlackHole 16ch Uninstaller](https://existential.audio/downloads/BlackHole16chUninstaller.pkg)
-- [Download BlackHole 64ch Uninstaller](https://existential.audio/downloads/BlackHole64chUninstaller.pkg)
-
-### Option 2: Manually Uninstall
-
-1. Delete the BlackHole driver with the terminal command:
-   
-    `rm -R /Library/Audio/Plug-Ins/HAL/BlackHoleXch.driver` 
-   
-   Be sure to replace `X` with either `2`, `16`, or `64`.
-   
-   Note that the directory is the root `/Library` not `/Users/user/Library`.
-
-2. Restart CoreAudio with the terminal command:
-
-    `sudo killall -9 coreaudiod`
-
-For more specific details [visit the Wiki](https://github.com/ExistentialAudio/BlackHole/wiki/Uninstallation).
-
-## User Guides
-
-### Logic Pro X
-
-- [Logic Pro X to FaceTime](https://existential.audio/howto/StreamFromLogicProXtoFaceTime.php)
-- [Logic Pro X to Google Meet](https://existential.audio/howto/StreamFromLogicProXtoGoogleMeet.php)
-- [Logic Pro X to Skype](https://existential.audio/howto/StreamFromLogicProXtoSkype.php)
-- [Logic Pro X to Zoom](https://existential.audio/howto/StreamFromLogicProXtoZoom.php)
-
-### GarageBand
-
-- [GarageBand to FaceTime](https://existential.audio/howto/StreamFromGarageBandToFaceTime.php)
-- [GarageBand to Google Meet](https://existential.audio/howto/StreamFromGarageBandToGoogleMeet.php)
-- [GarageBand to Skype](https://existential.audio/howto/StreamFromGarageBandToSkype.php)
-- [GarageBand to Zoom](https://existential.audio/howto/StreamFromGarageBandToZoom.php)
-
-### Audacity
-
-- [Audacity Setup](https://github.com/ExistentialAudio/BlackHole/wiki/Audacity)
-
-### Reaper
-
-- [Reaper to Zoom](https://noahliebman.net/2020/12/telephone-colophon-or-how-i-overengineered-my-call-audio/) by Noah Liebman
-
-### Record System Audio
-
-1. [Setup Multi-Output Device](https://github.com/ExistentialAudio/BlackHole/wiki/Multi-Output-Device)
-2. In `Audio MIDI Setup` → `Audio Devices` right-click on the newly created Multi-Output and select "Use This Device For Sound Output"
-3. Open digital audio workstation (DAW) such as GarageBand and set input device to "BlackHole" 
-4. Set track to input from channel 1-2
-5. Play audio from another application and monitor or record in your DAW
-
-### Route Audio Between Applications
-
-1. Set output driver to "BlackHole" in sending application
-2. Output audio to any channel
-3. Open receiving application and set input device to "BlackHole" 
-4. Input audio from the corresponding output channels
-
-## Developer Guides
-
-### A license is required for all non-GPLv3 projects
-Please support our hard work and continued development. To request a license [contact Existential Audio](mailto:devinroth@existential.audio).
-
-### Build & Install
-After building, to install BlackHole:
-
-1. Copy or move the built `BlackHoleXch.driver` bundle to `/Library/Audio/Plug-Ins/HAL`
-2. Restart CoreAudio using `sudo killall -9 coreaudiod`
-
-### Customizing BlackHole
-
-The following pre-compiler constants may be used to easily customize a build of BlackHole.
-
-```
-kDriver_Name
-kPlugIn_BundleID
-kPlugIn_Icon
-
-kDevice_Name
-kDevice_IsHidden
-kDevice_HasInput
-kDevice_HasOutput
-
-kDevice2_Name
-kDevice2_IsHidden
-kDevice2_HasInput
-kDevice2_HasOutput
-
-kLatency_Frame_Size
-kNumber_Of_Channels
-kSampleRates
+```sh
+sudo rm -rf /Library/Audio/Plug-Ins/HAL/InterMIND.driver
+sudo pkgutil --forget com.intermind.microphone
+sudo killall -9 coreaudiod
 ```
 
-They can be specified at build time with `xcodebuild` using `GCC_PREPROCESSOR_DEFINITIONS`. 
+## Build from source
 
-Example:
+Needs a Mac with Xcode.
 
-```bash
-xcodebuild \
-  -project BlackHole.xcodeproj \
-  GCC_PREPROCESSOR_DEFINITIONS='$GCC_PREPROCESSOR_DEFINITIONS kSomeConstant=value'
+```sh
+git clone https://github.com/jilarganti/intermind-microphone.git
+cd intermind-microphone
+./InterMIND/build.sh
 ```
 
-Be sure to escape any quotation marks when using strings. 
+The result is in `dist/`: the installer, the uninstaller and their SHA-256 sums. Without signing identities the driver gets an ad-hoc signature and the packages are unsigned, which is enough to install them on your own Mac from the command line. The script's header lists the environment variables for a Developer ID signature and notarization.
 
-### Renaming BlackHole
+To check a build on a clean Mac, run `./InterMIND/test/install-test.sh`. It installs the driver, checks that the microphone appears without a restart under the right names, that audio passes through at unity gain with the slider at 60%, and that the uninstaller removes it. CI runs the same on macOS 15 and 26, Apple silicon and Intel.
 
-To customize BlackHole it is required to change the following constants. 
-- `kDriver_Name`
-- `kPlugIn_BundleID` (note that this must match the target bundleID)
-- `kPlugIn_Icon`
+## Versions
 
-These can specified as pre-compiler constants using ```xcodebuild```.
+`InterMIND/VERSION` is the BlackHole tag the build is based on plus our own revision: `0.7.3.1` is BlackHole v0.7.3, first build. The `master` branch follows upstream; `intermind` is `master` plus our files. Each release is built from a tag on `intermind`, so the source of any installer is this repository at the tag with the installer's version.
 
-```bash
-driverName="BlackHole"
-bundleID="audio.existential.BlackHole"
-icon="BlackHole.icns"
+## Licence
 
-xcodebuild \
-  -project BlackHole.xcodeproj \
-  -configuration Release \
-  PRODUCT_BUNDLE_IDENTIFIER=$bundleID \
-  GCC_PREPROCESSOR_DEFINITIONS='$GCC_PREPROCESSOR_DEFINITIONS
-  kDriver_Name=\"'$driverName'\"
-  kPlugIn_BundleID=\"'$bundleID'\"
-  kPlugIn_Icon=\"'$icon'\"'
-```
+GPL-3.0, the same as BlackHole: see [LICENSE](LICENSE). That covers BlackHole's code and everything in [InterMIND/](InterMIND/) (© 2026 MindMeeting OÜ). The installer shows the licence and links here.
 
-### Customizing Channels, Latency, and Sample Rates
+The InterMIND app is a separate program and is not part of this repository. It uses this microphone through the macOS audio system, the same way any other app does.
 
-`kNumber_Of_Channels` is used to set the number of channels. Be careful when specifying high channel counts. Although BlackHole is designed to be extremely efficient at higher channel counts it's possible that your computer might not be able to keep up. Sample rates play a role as well. Don't use high sample rates with a high number of channels. Some applications don't know how to handle high channel counts. Proceed with caution.
-
-`kLatency_Frame_Size` is how much time in frames that the driver has to process incoming and outgoing audio. It can be used to delay the audio inside of BlackHole up to a maximum of 65536 frames. This may be helpful if using BlackHole with a high channel count. 
-
-`kSampleRates` set the sample rate or sample rates of the audio device. If using multiple sample rates separate each with a comma (`,`). For example: `kSampleRates='44100,48000'`.
-
-### Mirror Device
-
-By default BlackHole has a hidden mirrored audio device. The devices may be customized using the following constants. 
-
-```
-// Original Device
-kDevice_IsHidden
-kDevice_HasInput
-kDevice_HasOutput
-
-// Mirrored Device
-kDevice2_IsHidden
-kDevice2_HasInput
-kDevice2_HasOutput
-```
-
-When all are set to true a 2nd BlackHole will show up that works exactly the same. The inputs and outputs are mirrored so the outputs from both devices go to the inputs of both devices.
-
-This is useful if you need a separate device for input and output.
-
-Example
-
-```
-// Original Device
-kDevice_IsHidden=false
-kDevice_HasInput=true
-kDevice_HasOutput=false
-
-// Mirrored Device
-kDevice2_IsHidden=false
-kDevice2_HasInput=false
-kDevice2_HasOutput=true
-```
-
-In this situation we have two BlackHole devices. One will have inputs only and the other will have outputs only.
-
-One way to use this in projects is to hide the mirrored device and use it behind the scenes. That way the user will see an input only device while routing audio through to the output behind them scenes. 
-
-Hidden audio devices can be accessed using `kAudioHardwarePropertyTranslateUIDToDevice`.
-
-### Continuous Integration / Continuous Deployment
-
-BlackHole can be integrated into your CI/CD. Take a look at the [create_installer.sh](https://github.com/ExistentialAudio/BlackHole/blob/master/Installer/create_installer.sh) shell script to see how the installer is built, signed and notarized.
-
-## Feature Requests
-
-If you are interested in any of the following features please leave a comment in the linked issue. To request a features not listed please create a new issue.
-
-- [Sync Clock with other Audio Devices](https://github.com/ExistentialAudio/BlackHole/issues/27) in development see v0.3.0
-- [Output Blackhole to other Audio Device](https://github.com/ExistentialAudio/BlackHole/issues/40)
-- [Add Support for AU Plug-ins](https://github.com/ExistentialAudio/BlackHole/issues/18)
-- [Inter-channel routing](https://github.com/ExistentialAudio/BlackHole/issues/13)
-- [Record Directly to File](https://github.com/ExistentialAudio/BlackHole/issues/8)
-- [Configuration Options Menu](https://github.com/ExistentialAudio/BlackHole/issues/7)
-- [Support for Additional Bit Depths](https://github.com/ExistentialAudio/BlackHole/issues/42)
-
-## FAQ
-
-### Why isn't BlackHole showing up in the Applications folder?
-
-BlackHole is a virtual audio loopback driver. It only shows up in `Audio MIDI Setup`, `Sound Preferences`, or other audio applications.
-
-### How can I listen to the audio and use BlackHole at the same time?
-
-See [Setup a Multi-Output Device](https://github.com/ExistentialAudio/BlackHole/wiki/Multi-Output-Device).
-
-### What bit depth does BlackHole use, and can I change it?
-
-BlackHole uses 32-bit float bit depth since macOS Core Audio natively uses 32-bit at the system level. This provides the broadest compatibility and greatest audio headroom.
-
-This format is lossless for up to 24-bit integer. All applications should be able to playback and record audio, and do not require adjusting bit depth at the BlackHole driver level.
-
-### How can I change the volume of a Multi-Output device?
-
-Unfortunately macOS does not support changing the volume of a Multi-Output device but you can set the volume of individual devices in Audio MIDI Setup. 
-
-### Why is nothing playing through BlackHole? 
-
-- Check `System Preferences` → `Security & Privacy` → `Privacy` → `Microphone` to make sure your digital audio workstation (DAW) application has microphone access. 
-
-- Check that the volume is all the way up on BlackHole input and output in ``Audio MIDI Setup``.
-
-- If you are using a multi-output device, due to issues with macOS the Built-in Output must be enabled and listed as the top device in the Multi-Output. [See here for details](https://github.com/ExistentialAudio/BlackHole/wiki/Multi-Output-Device#4-select-output-devices).
-
-### Why is audio glitching after X minutes when using a multi-output or an aggregate?
-
-- You need to enable drift correction for all devices except the Clock Source also known as Master Device or Primary Device.
-
-### Why is the Installer failing?
-
-- Certain versions of macOS have a known issue where install packages may fail to install when the install package is located in certain folders. If you downloaded the .pkg file to your Downloads folder, try moving it to the Desktop and open the .pkg again (or vice-versa).
-
-### What Apps Don't Work with Multi-Outputs?
-
-Unfortunately multi-outputs can be buggy and some apps won't work with them at all. Here is a list of known ones. If additional incompatible applications are found, please report them by opening an [issue](https://github.com/ExistentialAudio/BlackHole/issues).
-
-- Apple Podcasts
-- Apple Messages
-- HDHomeRun
-
-### AirPods with an Aggregate/Multi-Output is not working.
-
-The microphone from AirPods runs at a lower sample rate which means it should not be used as the primary/clock device in an Aggregate or Multi-Output device. The solution is to use your built-in speakers (and just mute them) or BlackHole 2ch as the primary/clock device. BlackHole 16ch will not work as the primary since the primary needs to have 2ch. 
-
-Read [this discussion](https://github.com/ExistentialAudio/BlackHole/issues/146) for more details.
-
-### Can I integrate BlackHole into my app?
-
-BlackHole is licensed under GPL-3.0. You can use BlackHole as long as your app is also licensed as GPL-3.0. For all other applications please [contact Existential Audio directly](mailto:devinroth@existential.audio).
-
-## Links and Resources
-### [MultiSoundChanger](https://github.com/rlxone/MultiSoundChanger)
-A small tool for changing sound volume even for aggregate devices cause native sound volume controller can't change volume of aggregate devices
-### [BackgroundMusic](https://github.com/kyleneideck/BackgroundMusic)
-Background Music, a macOS audio utility: automatically pause your music, set individual apps' volumes and record system audio.
-
+"BlackHole" and the BlackHole logo are trademarks of Existential Audio Inc. and are used here only to identify the upstream project. The InterMIND name and logo belong to MindMeeting OÜ; the licence above covers the code and does not give a right to use them. If you distribute your own build, give it your own name, icon and identifiers.

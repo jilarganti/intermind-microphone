@@ -1,0 +1,12 @@
+#!/bin/sh
+# Ours. Upstream's scripts stay untouched in Installer/scripts so merges never conflict;
+# after each upstream merge, compare with them and carry over what matters.
+
+mkdir -p /Library/Audio/Plug-Ins/HAL
+chown root:wheel /Library/Audio/Plug-Ins/HAL
+chmod 755 /Library/Audio/Plug-Ins/HAL
+
+# An upgrade replaces the bundle whole: no file of the old build stays behind.
+rm -rf /Library/Audio/Plug-Ins/HAL/InterMIND.driver
+
+exit 0

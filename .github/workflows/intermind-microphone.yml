@@ -1,0 +1,79 @@
+name: InterMIND Microphone
+
+# Builds the driver and its installer, installs them on a clean Mac and checks what a call
+# app would see. The packages it uploads are unsigned test builds; the signed, notarized
+# installer is on the Releases page.
+
+on:
+  push:
+    branches: [intermind]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: intermind-microphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-install-test:
+    name: ${{ matrix.os }}${{ matrix.control && ' + stock BlackHole' || '' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+          - os: macos-26
+          - os: macos-15-intel
+          # Next to stock BlackHole: the two drivers must live side by side, and stock
+          # BlackHole at 60% is the control that the level test can see a quieter device.
+          - os: macos-15
+            control: true
+    env:
+      AUDIODEVICE: ${{ github.workspace }}/dist-tools/audiodevice
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Machine
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+
+      - name: BlackHole's source files are untouched
+        run: |
+          git fetch --no-tags --depth=1 https://github.com/ExistentialAudio/BlackHole.git "refs/tags/v$(cut -d. -f1-3 InterMIND/VERSION)"
+          git diff --exit-code FETCH_HEAD -- BlackHole BlackHole.xcodeproj LICENSE
+
+      - name: Build
+        run: ./InterMIND/build.sh
+
+      - name: Build the test tool
+        run: |
+          mkdir -p dist-tools
+          swiftc -O -swift-version 5 InterMIND/test/audiodevice.swift -o "$AUDIODEVICE"
+
+      - name: "Control: stock BlackHole at 60% is quieter"
+        if: matrix.control
+        run: |
+          brew install --cask blackhole-2ch
+          "$AUDIODEVICE" wait BlackHole2ch_UID present 60
+          "$AUDIODEVICE" loopback BlackHole2ch_UID 0.6 quieter
+
+      - name: Install, check, uninstall
+        run: ./InterMIND/test/install-test.sh
+
+      - name: Stock BlackHole is still there
+        if: matrix.control
+        run: '"$AUDIODEVICE" wait BlackHole2ch_UID present 30'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.os == 'macos-15' && !matrix.control
+        with:
+          name: unsigned-test-build
+          path: dist/
+          if-no-files-found: error
