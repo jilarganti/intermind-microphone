@@ -61,6 +61,9 @@ jobs:
         if: matrix.control
         run: |
           brew install --cask blackhole-2ch
+          # Stock BlackHole's installer asks for a restart of the Mac; restarting the
+          # audio service by hand loads it on this machine.
+          sudo killall -9 coreaudiod
           "$AUDIODEVICE" wait BlackHole2ch_UID present 60
           "$AUDIODEVICE" loopback BlackHole2ch_UID 0.6 quieter
 

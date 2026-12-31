@@ -19,7 +19,8 @@ set -euo pipefail
 #   SIGN_KEYCHAIN     keychain that holds the identities (CI). Unset: default search list.
 #   NOTARY_PROFILE    notarytool keychain profile, or the three below
 #   NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD
-#                     Notarization runs only when SIGN_INSTALLER and one of these are set.
+#                     With SIGN_APP the driver is notarized and its ticket stapled into the
+#                     bundle; with SIGN_INSTALLER the packages are notarized and stapled too.
 #   OUT               output directory, default ./dist
 
 driverName="InterMIND"
@@ -55,6 +56,31 @@ keychainArgs=()
 if [ -n "${SIGN_KEYCHAIN:-}" ]; then
     keychainArgs=(--keychain "$SIGN_KEYCHAIN")
 fi
+
+notaryArgs=()
+if [ -n "${NOTARY_PROFILE:-}" ]; then
+    notaryArgs=(--keychain-profile "$NOTARY_PROFILE")
+elif [ -n "${NOTARY_APPLE_ID:-}" ] && [ -n "${NOTARY_TEAM_ID:-}" ] && [ -n "${NOTARY_PASSWORD:-}" ]; then
+    notaryArgs=(--apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD")
+fi
+notarizedParts=""
+
+# Sends a file to Apple's notary service and stops the build unless it is accepted.
+notarize() {
+    local file="$1" status submission
+    echo "==> Notarizing $(basename "$file")"
+    xcrun notarytool submit "$file" "${notaryArgs[@]}" --wait --output-format json > "$work/notary.json"
+    cat "$work/notary.json"; echo
+    status=$(plutil -extract status raw "$work/notary.json" 2>/dev/null || true)
+    if [ "$status" != "Accepted" ]; then
+        submission=$(plutil -extract id raw "$work/notary.json" 2>/dev/null || true)
+        if [ -n "$submission" ]; then
+            xcrun notarytool log "$submission" "${notaryArgs[@]}" || true
+        fi
+        echo "Notarization was not accepted for $(basename "$file")" >&2
+        exit 1
+    fi
+}
 
 echo "==> Building $driverName.driver $version (BlackHole $upstreamVersion)"
 
@@ -116,8 +142,18 @@ if [ "$archs" != "x86_64 arm64" ] && [ "$archs" != "arm64 x86_64" ]; then
     exit 1
 fi
 
+# ${array[@]+...}: macOS ships bash 3.2, where an empty array under `set -u` is an error.
 if [ -n "${SIGN_APP:-}" ]; then
-    codesign --force --options runtime --timestamp "${keychainArgs[@]}" --sign "$SIGN_APP" "$driver"
+    codesign --force --options runtime --timestamp ${keychainArgs[@]+"${keychainArgs[@]}"} --sign "$SIGN_APP" "$driver"
+    codesign --verify --strict "$driver"
+    if [ ${#notaryArgs[@]} -gt 0 ]; then
+        # The ticket goes into the bundle, so the installed driver carries it whatever
+        # way it got to the Mac: this package, a copy by hand, a management tool.
+        ditto -c -k --keepParent "$driver" "$work/$driverName.driver.zip"
+        notarize "$work/$driverName.driver.zip"
+        xcrun stapler staple "$driver"
+        notarizedParts="the driver"
+    fi
 else
     codesign --force --sign - "$driver"
 fi
@@ -184,36 +220,21 @@ pkgbuild \
     "$work/uninstaller-unsigned.pkg" > /dev/null
 
 if [ -n "${SIGN_INSTALLER:-}" ]; then
-    productsign --timestamp "${keychainArgs[@]}" --sign "$SIGN_INSTALLER" "$work/installer-unsigned.pkg" "$installer"
-    productsign --timestamp "${keychainArgs[@]}" --sign "$SIGN_INSTALLER" "$work/uninstaller-unsigned.pkg" "$uninstaller"
+    productsign --timestamp ${keychainArgs[@]+"${keychainArgs[@]}"} --sign "$SIGN_INSTALLER" "$work/installer-unsigned.pkg" "$installer"
+    productsign --timestamp ${keychainArgs[@]+"${keychainArgs[@]}"} --sign "$SIGN_INSTALLER" "$work/uninstaller-unsigned.pkg" "$uninstaller"
+    if [ ${#notaryArgs[@]} -gt 0 ]; then
+        for package in "$installer" "$uninstaller"; do
+            notarize "$package"
+            xcrun stapler staple "$package"
+        done
+        notarizedParts="${notarizedParts:+$notarizedParts and }both packages"
+    fi
 else
     cp "$work/installer-unsigned.pkg" "$installer"
     cp "$work/uninstaller-unsigned.pkg" "$uninstaller"
 fi
 
-notaryArgs=()
-if [ -n "${NOTARY_PROFILE:-}" ]; then
-    notaryArgs=(--keychain-profile "$NOTARY_PROFILE")
-elif [ -n "${NOTARY_APPLE_ID:-}" ] && [ -n "${NOTARY_TEAM_ID:-}" ] && [ -n "${NOTARY_PASSWORD:-}" ]; then
-    notaryArgs=(--apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD")
-fi
-
-if [ -n "${SIGN_INSTALLER:-}" ] && [ ${#notaryArgs[@]} -gt 0 ]; then
-    for package in "$installer" "$uninstaller"; do
-        echo "==> Notarizing $(basename "$package")"
-        xcrun notarytool submit "$package" "${notaryArgs[@]}" --wait --output-format json > "$work/notary.json"
-        cat "$work/notary.json"; echo
-        if ! grep -q '"status":"Accepted"' "$work/notary.json"; then
-            submission=$(plutil -extract id raw "$work/notary.json" 2>/dev/null || true)
-            [ -n "$submission" ] && xcrun notarytool log "$submission" "${notaryArgs[@]}" || true
-            echo "Notarization was not accepted for $(basename "$package")" >&2
-            exit 1
-        fi
-        xcrun stapler staple "$package"
-    done
-else
-    echo "==> Not notarized (needs SIGN_INSTALLER and NOTARY_*): packages are for local testing"
-fi
+echo "==> Driver signature: $([ -n "${SIGN_APP:-}" ] && echo "Developer ID" || echo "ad hoc"). Package signature: $([ -n "${SIGN_INSTALLER:-}" ] && echo "Developer ID" || echo "none"). Notarized: ${notarizedParts:-nothing}."
 
 ( cd "$out" && shasum -a 256 ./*.pkg > SHA256SUMS )
 

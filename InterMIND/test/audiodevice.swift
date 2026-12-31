@@ -1,6 +1,7 @@
 // Test tool for the installed driver. Talks to Core Audio the way a call app does.
 //
 //   audiodevice list
+//   audiodevice defaults
 //   audiodevice wait <uid> present|absent <seconds>
 //   audiodevice check <uid> <name> <manufacturer> <inputChannels> <outputChannels>
 //   audiodevice loopback <uid> <volume 0...1> [quieter]
@@ -64,6 +65,14 @@ func channels(_ id: AudioObjectID, _ scope: AudioObjectPropertyScope) -> Int {
 
 func device(uid: String) -> AudioDeviceID? {
     allDevices().first { text($0, kAudioDevicePropertyDeviceUID) == uid }
+}
+
+/// UID of the device the system uses by default for this role, "none" when there is none.
+func defaultDevice(_ selector: AudioObjectPropertySelector) -> String {
+    let id: AudioDeviceID? = number(AudioObjectID(kAudioObjectSystemObject), selector)
+    guard let id, id != kAudioObjectUnknown else { return "none" }
+    let uid = text(id, kAudioDevicePropertyDeviceUID)
+    return uid.isEmpty ? "none" : uid
 }
 
 func describe(_ id: AudioDeviceID) -> String {
@@ -165,6 +174,14 @@ switch arguments.first {
 case "list":
     for id in allDevices() { print(describe(id)) }
 
+case "defaults":
+    // The microphone, the speakers and the device for alert sounds chosen in System Settings.
+    print([
+        "input=\(defaultDevice(kAudioHardwarePropertyDefaultInputDevice))",
+        "output=\(defaultDevice(kAudioHardwarePropertyDefaultOutputDevice))",
+        "alerts=\(defaultDevice(kAudioHardwarePropertyDefaultSystemOutputDevice))",
+    ].joined(separator: " | "))
+
 case "wait":
     guard arguments.count == 4, let seconds = Double(arguments[3]) else { fail("usage: wait <uid> present|absent <seconds>") }
     let wanted = arguments[2] == "present"
@@ -220,5 +237,5 @@ case "loopback":
     print("OK")
 
 default:
-    fail("usage: audiodevice list | wait | check | loopback")
+    fail("usage: audiodevice list | defaults | wait | check | loopback")
 }
