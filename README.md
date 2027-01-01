@@ -26,7 +26,7 @@ Everything we added is in [InterMIND/](InterMIND/), plus this README, `.gitignor
 
 ## Install
 
-Download `InterMIND-Microphone-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases) and install it from Terminal:
+Download `InterMIND-Microphone-<version>.pkg` from [Releases](https://github.com/jilarganti/intermind-microphone/releases) and open it, or install it from Terminal:
 
 ```sh
 sudo installer -pkg InterMIND-Microphone-<version>.pkg -target /
@@ -34,7 +34,7 @@ sudo installer -pkg InterMIND-Microphone-<version>.pkg -target /
 
 It asks for an administrator password. No restart is needed; sound in running apps may drop for a second or two while macOS loads the driver. The same command installs it silently on a managed fleet.
 
-The driver in a release is signed with our Developer ID and notarized by Apple. The package around it is not signed yet, so macOS stops a double click on it; the command above installs it as is.
+The driver in a release is signed with our Developer ID and notarized by Apple. From 0.7.3.2 the installer and the uninstaller packages are signed and notarized too, so a double click opens them. The packages of 0.7.3.1 are not signed: macOS stops a double click on them, and the command above installs them as they are.
 
 Then choose **InterMIND** as the microphone in your call app. Requires macOS 12 or later, Apple silicon or Intel.
 
@@ -66,7 +66,7 @@ To check a build on a clean Mac, run `./InterMIND/test/install-test.sh`. It inst
 
 ## Versions
 
-`InterMIND/VERSION` is the BlackHole tag the build is based on plus our own revision: `0.7.3.1` is BlackHole v0.7.3, first build. The `master` branch follows upstream; `intermind` is `master` plus our files. Each release is built from a tag on `intermind`, so the source of any installer is this repository at the tag with the installer's version.
+`InterMIND/VERSION` is the BlackHole tag the build is based on plus our own revision: `0.7.3.1` is BlackHole v0.7.3, first build; `0.7.3.2` is the same driver in signed packages. The `master` branch follows upstream; `intermind` is `master` plus our files. Each release is built from a tag on `intermind`, so the source of any installer is this repository at the tag with the installer's version.
 
 ## Licence
 

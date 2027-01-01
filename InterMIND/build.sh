@@ -40,7 +40,7 @@ if [ ! -d BlackHole.xcodeproj ] || [ ! -d InterMIND ]; then
 fi
 
 # InterMIND/VERSION = the BlackHole tag this build is based on + our revision of the build
-# recipe: 0.7.3.1 is BlackHole v0.7.3, our first build. macOS Installer compares it to tell
+# recipe: 0.7.3.2 is BlackHole v0.7.3, our second build. macOS Installer compares it to tell
 # an upgrade from a reinstall. (The VERSION file in the repository root is upstream's and
 # lags behind upstream's own tags.)
 version=$(tr -d '[:space:]' < InterMIND/VERSION)
